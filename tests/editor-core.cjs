@@ -64,3 +64,23 @@ for(const w of [600,800,844,915,1050,1600]){
   assert.ok(w-left-right>=300);assert.ok(left>=110&&right>=164);
 }
 console.log('PASS Windows-style left/centre/right workspace at phone landscape widths, independently scrollable sidebars');
+
+// The native root, not the WebView, owns system-bar / cutout / keyboard insets.
+const java=fs.readFileSync(path.join(__dirname,'../app/src/main/java/de/circuitcurios/uiwerkstatt/MainActivity.java'),'utf8');
+assert.match(java,/FrameLayout root = new FrameLayout\(this\)/);
+assert.match(java,/root\.addView\(web, new FrameLayout\.LayoutParams\(\s*ViewGroup\.LayoutParams\.MATCH_PARENT, ViewGroup\.LayoutParams\.MATCH_PARENT\)\)/);
+assert.match(java,/getWindow\(\)\.setDecorFitsSystemWindows\(false\)/);
+assert.match(java,/root\.setOnApplyWindowInsetsListener/);
+assert.match(java,/getInsetsIgnoringVisibility\(\s*WindowInsets\.Type\.displayCutout\(\)\)/);
+assert.match(java,/getInsets\(WindowInsets\.Type\.systemBars\(\)\)/);
+assert.match(java,/android\.graphics\.Insets\.max\(cutout, bars\)/);
+assert.match(java,/BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE/);
+assert.match(java,/controller\.hide\(WindowInsets\.Type\.statusBars\(\) \| WindowInsets\.Type\.navigationBars\(\)\)/);
+assert.match(java,/if \(hasFocus\) enterFullscreen\(\)/);
+assert.match(java,/if \(hasWindowFocus\(\)\) enterFullscreen\(\)/);
+assert.match(java,/getInsets\(WindowInsets\.Type\.ime\(\)\)/);
+for (const side of ['left','top','right','bottom']) assert.ok(java.includes('Math.max(safe.'+side+', ime.'+side+')'));
+assert.match(java,/return WindowInsets\.CONSUMED/);
+assert.doesNotMatch(java,/web\.setPadding|web\.setOnApplyWindowInsetsListener/);
+assert.match(java,/setContentView\(root\);\s*root\.requestApplyInsets\(\)/);
+console.log('PASS native safe-area ownership configuration (not a device inset test)');

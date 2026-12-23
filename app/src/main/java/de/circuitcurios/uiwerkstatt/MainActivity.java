@@ -7,6 +7,9 @@ import android.content.ActivityNotFoundException;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsetsController;
+import android.widget.FrameLayout;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -86,17 +89,61 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
-        // Chrome for target 35 requires explicit system-bar insets.
-        web.setOnApplyWindowInsetsListener((v, insets) -> {
-            if (android.os.Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            }
-            return insets;
-        });
-        setContentView(web);
-        web.requestApplyInsets();
+        // The WebView itself must have a smaller *measured* viewport: padding a
+        // WebView does not reliably move its HTML viewport away from system UI.
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xff181a1d);
+        root.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            // Explicit ownership: the decor does not apply the same safe area.
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                // Immersive bars are hidden during normal work. Always preserve
+                // the physical cutout; respect visible bars/caption and keyboard.
+                android.graphics.Insets cutout = insets.getInsetsIgnoringVisibility(
+                        WindowInsets.Type.displayCutout());
+                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                android.graphics.Insets safe = android.graphics.Insets.max(cutout, bars);
+                android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                v.setPadding(Math.max(safe.left, ime.left), Math.max(safe.top, ime.top),
+                        Math.max(safe.right, ime.right), Math.max(safe.bottom, ime.bottom));
+                return WindowInsets.CONSUMED;
+            });
+        }
+        // API 26–29 use the standard decor fitting/adjustResize behavior.
+        setContentView(root);
+        root.requestApplyInsets();
+        enterFullscreen();
         web.loadUrl(HOME);
+    }
+
+    // Edge swipes can reveal the system navigation temporarily; don't force
+    // bars closed while the user is interacting with the system overlay.
+    @SuppressWarnings("deprecation")
+    private void enterFullscreen() {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsBehavior(
+                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) enterFullscreen();
+    }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        if (hasWindowFocus()) enterFullscreen();
     }
 
     private void show(String message) { Toast.makeText(this, message, Toast.LENGTH_SHORT).show(); }

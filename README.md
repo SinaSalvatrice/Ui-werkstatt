@@ -48,3 +48,7 @@ Im Querformat werden die vorhandenen Projekt- und Bearbeitungswerkzeuge in zwei 
 ## Version 1.0.2
 
 Im Querformat bleiben die beiden Windows-typischen Seitenleisten links (Elemente) und rechts (Eigenschaften/Ebenen) dauerhaft neben der Arbeitsfläche angedockt und unabhängig scrollbar. Das Hochformat behält seine umschaltbaren Panels. Der zusätzliche Workflow Browser Layout prüft die tatsächliche Ansicht unabhängig vom APK-Build und speichert Layout-Screenshots.
+
+## Version 1.0.3
+
+Echter Vollbildmodus mit ausgeblendeten Android-Status- und Navigationsleisten; per Wisch vom Bildschirmrand lassen sie sich vorübergehend einblenden. Der native WebView-Container berücksichtigt Displayaussparungen, sichtbare Systemleisten und die Tastatur. Die vorhandenen Seitenleisten im Querformat, Projektdateien und Hochformatfunktionen bleiben erhalten.
