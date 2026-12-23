@@ -1,6 +1,9 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const path = require('node:path');
+const fs = require('node:fs');
+const screenshots=process.env.LAYOUT_SCREENSHOTS;
+if(screenshots) fs.mkdirSync(screenshots,{recursive:true});
 const { pathToFileURL } = require('node:url');
 (async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROMIUM || '/usr/bin/chromium', args:['--no-sandbox']});
@@ -49,6 +52,18 @@ const { pathToFileURL } = require('node:url');
       await page.waitForFunction(()=>document.querySelector('.app').classList.contains('landscape-layout'));
       const area=await page.locator('#viewport').boundingBox();
       assert.ok(area.height>=size.height*.65,JSON.stringify({size,area}));
+      const left=await page.locator('.sidebar.left').boundingBox();
+      const right=await page.locator('.sidebar.right').boundingBox();
+      assert.ok(left&&right, 'both Windows-style sidebars visible');
+      assert.ok(left.x+left.width<=area.x+1 && area.x+area.width<=right.x+1,JSON.stringify({left,area,right}));
+      assert.ok(area.width>=300,JSON.stringify({size,area}));
+      assert.ok(Math.abs(left.height-area.height)<=1&&Math.abs(right.height-area.height)<=1);
+      assert.equal(await page.locator('#palette').evaluate(e=>getComputedStyle(e).overflowY),'auto');
+      assert.equal(await page.locator('#propertyArea').evaluate(e=>getComputedStyle(e).overflowY),'auto');
+      await page.locator('.sidebar.right [data-tab="layers"]').click();
+      assert.equal(await page.locator('#layerArea').isVisible(),true);
+      await page.locator('.sidebar.right [data-tab="props"]').click();
+      if(screenshots) await page.screenshot({path:path.join(screenshots,`landscape-${size.width}x${size.height}.png`)});
       assert.ok((await page.locator('.top').boundingBox()).height<=42);
       assert.ok((await page.locator('.landscape-tools').boundingBox()).height<=42);
       assert.equal(await page.locator('.landscape-tools .workbar').count(),1);
@@ -59,6 +74,7 @@ const { pathToFileURL } = require('node:url');
     await page.waitForFunction(()=>!document.querySelector('.app').classList.contains('landscape-layout'));
     assert.equal(await page.locator('.work > .workbar').count(),1);
     assert.equal(await page.locator('.work > .viewbar').count(),1);
+    if(screenshots) await page.screenshot({path:path.join(screenshots,'portrait-390x844.png')});
     assert.equal(errors.length,0,errors.join('\n'));
     console.log('PASS touch panels, independent views, export bridge JSON/HTML, persistence, import, back and rotation');
   } finally { await browser.close(); }

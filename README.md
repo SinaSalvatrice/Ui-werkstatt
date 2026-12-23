@@ -44,3 +44,7 @@ Quellbasis: UI-Werkstatt – eigenständige Ansichten, ohne Daten aus dem Circui
 ## Version 1.0.1
 
 Im Querformat werden die vorhandenen Projekt- und Bearbeitungswerkzeuge in zwei kompakte, horizontal scrollbar gehaltene Zeilen umsortiert. Mehr Platz für die Arbeitsfläche; Hochformat und Entwürfe bleiben unverändert.
+
+## Version 1.0.2
+
+Im Querformat bleiben die beiden Windows-typischen Seitenleisten links (Elemente) und rechts (Eigenschaften/Ebenen) dauerhaft neben der Arbeitsfläche angedockt und unabhängig scrollbar. Das Hochformat behält seine umschaltbaren Panels. Der zusätzliche Workflow Browser Layout prüft die tatsächliche Ansicht unabhängig vom APK-Build und speichert Layout-Screenshots.

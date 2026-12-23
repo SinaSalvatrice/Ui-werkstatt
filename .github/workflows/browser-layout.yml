@@ -1,0 +1,28 @@
+name: Browser Layout
+on:
+  push:
+    paths:
+      - 'app/src/main/assets/**'
+      - 'tests/**'
+      - '.github/workflows/browser-layout.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependency
+        run: npm install --no-save --no-package-lock playwright@1.55.0
+      - name: Test real narrow landscape and portrait layouts
+        run: CHROMIUM="$(command -v google-chrome)" LAYOUT_SCREENSHOTS=layout-screenshots node tests/editor-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: UI-Werkstatt-layout-screenshots
+          path: layout-screenshots/
+          if-no-files-found: warn

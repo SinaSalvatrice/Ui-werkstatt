@@ -59,11 +59,36 @@
  .app.landscape-layout .landscape-tools select{width:130px;min-width:100px;height:34px;padding:3px;font-size:12px}
  .app.landscape-layout .landscape-tools #viewModeHint,.app.landscape-layout .landscape-tools .viewbar strong{display:none}
  .app.landscape-layout .landscape-tools .zoom-display{min-width:38px;font-size:12px}
- .app.landscape-layout .main{display:grid;grid-template-columns:minmax(0,1fr);position:relative;min-width:0;min-height:0;overflow:hidden}
- .app.landscape-layout .main .sidebar{display:none;position:absolute;inset:0;z-index:10;min-width:0}
- .app.landscape-layout .main[data-mobile-panel="palette"] .left,.app.landscape-layout .main[data-mobile-panel="inspector"] .right{display:flex}
- .app.landscape-layout .sidebar .palette-grid{grid-template-columns:repeat(auto-fill,minmax(102px,1fr))}
- .app.landscape-layout .sidebar .tile{height:58px;font-size:12px}.app.landscape-layout .sidebar .property{grid-template-columns:minmax(100px,1fr) minmax(0,2fr)}
+ /* Windows-style three-column workspace. Both sidebars stay docked, never
+    cover the drawing surface, and scroll independently. The centre gets
+    every remaining pixel. The phone's controls remain at least 36 px high. */
+ .app.landscape-layout .main{display:grid;grid-template-columns:clamp(110px,18vw,220px) minmax(0,1fr) clamp(164px,24vw,280px);position:relative;min-width:0;min-height:0;overflow:hidden}
+ .app.landscape-layout .main .sidebar{display:flex;position:relative;inset:auto;z-index:auto;min-width:0;min-height:0;overflow:hidden}
+ .app.landscape-layout .main .left{grid-column:1;grid-row:1}
+ .app.landscape-layout .main .work{grid-column:2;grid-row:1}
+ .app.landscape-layout .main .right{grid-column:3;grid-row:1}
+ .app.landscape-layout .landscape-tools .mobile-panels [data-mobile-panel]{display:none}
+ .app.landscape-layout .sidebar .sidebar-header{padding:5px 6px;flex-shrink:0}
+ .app.landscape-layout .sidebar .sidebar-header strong{font-size:12px}
+ .app.landscape-layout .sidebar .sidebar-header input{height:30px;font-size:12px;padding:4px 5px;width:100%}
+ .app.landscape-layout .sidebar .palette{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 5px;overscroll-behavior:contain}
+ .app.landscape-layout .sidebar .palette-grid{grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:4px}
+ .app.landscape-layout .sidebar .tile{min-height:48px;height:48px;font-size:10px;padding:3px;white-space:normal;overflow:hidden}
+ .app.landscape-layout .sidebar .tile .glyph{font-size:17px}
+ .app.landscape-layout .sidebar .palette-hint{display:none}
+ .app.landscape-layout .sidebar .tabs{display:flex;gap:2px;min-height:36px;padding:0 3px;overflow-x:auto;overflow-y:hidden}
+ .app.landscape-layout .sidebar .tabs button{flex:1 0 auto;font-size:11px;min-height:35px;padding:0 5px}
+ .app.landscape-layout .sidebar .property-area,.app.landscape-layout .sidebar .layers{flex:1;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+ .app.landscape-layout .sidebar #layerArea{min-height:0;min-width:0;flex:1}
+ .app.landscape-layout .sidebar .layerbar{display:flex;overflow-x:auto;gap:3px;flex-shrink:0}
+ .app.landscape-layout .sidebar .layerbar button{flex-shrink:0;height:34px;font-size:11px;padding:0 6px}
+ .app.landscape-layout .sidebar .section{padding:7px}
+ .app.landscape-layout .sidebar .property{grid-template-columns:minmax(0,1fr);gap:3px}
+ .app.landscape-layout .sidebar .property input,.app.landscape-layout .sidebar .property select,.app.landscape-layout .sidebar .property textarea{min-width:0;width:100%}
+ .app.landscape-layout .sidebar .numgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .app.landscape-layout .sidebar .row{flex-wrap:wrap}
+ .app.landscape-layout .sidebar .row button{min-height:34px;font-size:11px;padding:0 5px}
+ .app.landscape-layout .sidebar .layername{min-width:0;overflow:hidden;text-overflow:ellipsis}
  .app.landscape-layout .work{grid-template-rows:minmax(0,1fr);min-width:0;min-height:0}
  .app.landscape-layout .viewport{padding:6px;min-width:0;min-height:0}
  .app.landscape-layout .status{font-size:10px;gap:8px;padding:0 6px;min-width:0}

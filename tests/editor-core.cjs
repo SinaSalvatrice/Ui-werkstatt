@@ -52,3 +52,15 @@ media.matches=true;vm.runInContext('fitMode=false;layoutLandscape()',rot);assert
 assert.match(css,/grid-template-rows:40px 40px minmax\(0,1fr\) 18px/);
 for(const h of [280,320,412])assert.ok((h-98)/h>=.65);
 console.log('PASS landscape/portrait toolbar node reuse, fitted/manual zoom and compact rows >=65% viewport height');
+
+// Landscape keeps both sidebars docked, matching Windows rather than the
+// portrait full-width panels. Widths remain bounded at common phone sizes.
+assert.match(css,/grid-template-columns:clamp\(110px,18vw,220px\) minmax\(0,1fr\) clamp\(164px,24vw,280px\)/);
+assert.match(css,/\.app\.landscape-layout \.main \.sidebar\{display:flex;position:relative/);
+assert.match(css,/\.app\.landscape-layout \.sidebar \.palette\{[^}]*overflow-y:auto/);
+assert.match(css,/\.app\.landscape-layout \.sidebar \.property-area,[^}]*overflow-y:auto/);
+for(const w of [600,800,844,915,1050,1600]){
+  const left=Math.max(110,Math.min(w*.18,220));const right=Math.max(164,Math.min(w*.24,280));
+  assert.ok(w-left-right>=300);assert.ok(left>=110&&right>=164);
+}
+console.log('PASS Windows-style left/centre/right workspace at phone landscape widths, independently scrollable sidebars');
