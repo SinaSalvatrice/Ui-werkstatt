@@ -40,3 +40,7 @@ node tests/editor-core.cjs
 Der Test prüft JavaScript-Syntax, unabhängige Ansichten, lokale Speicherung und tatsächliche JSON-/HTML-Exports über die Android-Schnittstelle. Mit installiertem Playwright und Chromium ist zusätzlich `node tests/editor-smoke.cjs` möglich (`CHROMIUM` auf den Pfad zur Browserdatei setzen). Ein Gerätetest der Android-Dateiauswahl und der WebView ist nach dem ersten APK-Build sinnvoll. Der Cloud-Rechner hatte bei der Zusammenstellung kein Android SDK und keinen ausführbaren Chromium-Browser; eine lokale APK-Build- oder Gerätetestbestätigung liegt deshalb noch nicht vor.
 
 Quellbasis: UI-Werkstatt – eigenständige Ansichten, ohne Daten aus dem CircuitCurios Studio. Die Android-Anpassungen befinden sich ausschließlich im App-Projekt.
+
+## Version 1.0.1
+
+Im Querformat werden die vorhandenen Projekt- und Bearbeitungswerkzeuge in zwei kompakte, horizontal scrollbar gehaltene Zeilen umsortiert. Mehr Platz für die Arbeitsfläche; Hochformat und Entwürfe bleiben unverändert.

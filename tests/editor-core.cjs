@@ -32,3 +32,23 @@ assert.equal(JSON.parse(storage.get('ui-werkstatt-project-v1')).views.length,2);
 assert.match(html,/id="fileOpen" type="file" accept="\.json,application\/json"/);
 assert.match(html,/window\.androidBack=/);
 console.log('PASS editor JS syntax, independent views, persistence and real JSON/HTML native bridge exports');
+
+// Rotation moves the same toolbar nodes, never clones or loads the editor.
+const fakeNode = id => ({id,children:[],classList:{toggle(){}}});
+const mainNode=fakeNode('main'), appNode=fakeNode('app'), toolsNode=fakeNode('tools');
+const panel=fakeNode('panel'), work=fakeNode('work'), workbar=fakeNode('workbar'),viewbar=fakeNode('viewbar'), vp=fakeNode('viewport');
+function append(parent,...nodes){for(const node of nodes){if(node.parent)node.parent.children=node.parent.children.filter(x=>x!==node);parent.children.push(node);node.parent=parent;}}
+function insert(parent,node,before){append(parent,node);parent.children.pop();parent.children.splice(parent.children.indexOf(before),0,node);}
+for(const el of [appNode,work,toolsNode]){el.append=(...nodes)=>append(el,...nodes);el.insertBefore=(node,before)=>insert(el,node,before);}
+append(appNode,panel,toolsNode,mainNode);append(work,workbar,viewbar,vp);
+const media={matches:true};let fits=0,renders=0;
+const layoutSource=script.slice(script.indexOf('function layoutLandscape(){'),script.indexOf('landscapeMedia.addEventListener'));
+const rot=vm.createContext({landscapeMedia:media,app:appNode,main:mainNode,work,panelNav:panel,workBar:workbar,viewBar:viewbar,landscapeTools:toolsNode,$:()=>vp,fitMode:true,requestAnimationFrame:f=>f(),fit:()=>fits++,renderCanvas:()=>renders++});
+vm.runInContext(layoutSource+'layoutLandscape()',rot);
+assert.deepEqual(toolsNode.children.map(n=>n.id),['panel','workbar','viewbar']);assert.deepEqual(work.children.map(n=>n.id),['viewport']);
+media.matches=false;vm.runInContext('layoutLandscape()',rot);
+assert.deepEqual(appNode.children.map(n=>n.id),['panel','tools','main']);assert.deepEqual(work.children.map(n=>n.id),['workbar','viewbar','viewport']);
+media.matches=true;vm.runInContext('fitMode=false;layoutLandscape()',rot);assert.equal(renders,1);assert.equal(fits,2);
+assert.match(css,/grid-template-rows:40px 40px minmax\(0,1fr\) 18px/);
+for(const h of [280,320,412])assert.ok((h-98)/h>=.65);
+console.log('PASS landscape/portrait toolbar node reuse, fitted/manual zoom and compact rows >=65% viewport height');

@@ -37,6 +37,39 @@
  .handle{width:20px;height:20px;touch-action:none}
  .mono-touch-pan .stage{touch-action:pan-x pan-y}.preview .stage{touch-action:pan-x pan-y}
 }
+
+/* Android landscape: two compact tool rows, one full-height canvas. */
+.landscape-tools{display:none}
+@media (orientation:landscape) and (min-width:600px) and (max-width:1600px) and (max-height:560px){
+ .app.landscape-layout{grid-template-rows:40px 40px minmax(0,1fr) 18px;min-width:0}
+ .app.landscape-layout .top{padding:1px 5px;gap:4px;min-width:0;white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+ .app.landscape-layout .top>*{flex-shrink:0}.app.landscape-layout .top .spacer{display:none}
+ .app.landscape-layout .top button,.app.landscape-layout .landscape-tools button{height:36px;min-width:36px;padding:0 6px;font-size:12px;flex-shrink:0}
+ .app.landscape-layout .top button.icon,.app.landscape-layout .landscape-tools button.icon{width:36px;padding:0;font-size:17px}
+ .app.landscape-layout .top .logo{width:30px;height:30px;font-size:20px}.app.landscape-layout .top .brand strong{display:none}
+ .app.landscape-layout .project-name{width:112px;height:34px;padding:5px;font-size:13px}
+ .app.landscape-layout .landscape-tools{display:flex;align-items:center;min-width:0;overflow-x:auto;overflow-y:hidden;gap:0;scrollbar-width:none;background:var(--panel);border-bottom:1px solid var(--line);overscroll-behavior-x:contain;touch-action:pan-x}
+ .app.landscape-layout .landscape-tools > *{display:flex;flex:0 0 auto;min-width:max-content;align-items:center;gap:4px;overflow:visible;white-space:nowrap;padding:1px 6px;border:0;border-right:1px solid var(--line);height:38px}
+ .app.landscape-layout .landscape-tools .spacer{display:none}.app.landscape-layout .landscape-tools .sep{height:25px;margin:0 1px}
+ .app.landscape-layout .landscape-tools .mobile-panels button.active{border-color:var(--accent);color:var(--accent)}
+ .app.landscape-layout .landscape-tools [data-compact]{font-size:0}
+ .app.landscape-layout .landscape-tools [data-compact]::before{content:attr(data-compact);font-size:12px;line-height:1}
+ .app.landscape-layout .top [data-compact]{font-size:0}.app.landscape-layout .top [data-compact]::before{content:attr(data-compact);font-size:15px;line-height:1}
+ .app.landscape-layout .landscape-tools input.compact{width:49px;min-width:49px;height:32px;padding:3px;font-size:12px}
+ .app.landscape-layout .landscape-tools select{width:130px;min-width:100px;height:34px;padding:3px;font-size:12px}
+ .app.landscape-layout .landscape-tools #viewModeHint,.app.landscape-layout .landscape-tools .viewbar strong{display:none}
+ .app.landscape-layout .landscape-tools .zoom-display{min-width:38px;font-size:12px}
+ .app.landscape-layout .main{display:grid;grid-template-columns:minmax(0,1fr);position:relative;min-width:0;min-height:0;overflow:hidden}
+ .app.landscape-layout .main .sidebar{display:none;position:absolute;inset:0;z-index:10;min-width:0}
+ .app.landscape-layout .main[data-mobile-panel="palette"] .left,.app.landscape-layout .main[data-mobile-panel="inspector"] .right{display:flex}
+ .app.landscape-layout .sidebar .palette-grid{grid-template-columns:repeat(auto-fill,minmax(102px,1fr))}
+ .app.landscape-layout .sidebar .tile{height:58px;font-size:12px}.app.landscape-layout .sidebar .property{grid-template-columns:minmax(100px,1fr) minmax(0,2fr)}
+ .app.landscape-layout .work{grid-template-rows:minmax(0,1fr);min-width:0;min-height:0}
+ .app.landscape-layout .viewport{padding:6px;min-width:0;min-height:0}
+ .app.landscape-layout .status{font-size:10px;gap:8px;padding:0 6px;min-width:0}
+ .app.landscape-layout .status>span:nth-last-child(2){display:none}
+ .app.landscape-layout .stage.preview,.mono-touch-pan .app.landscape-layout .stage{touch-action:pan-x pan-y}
+}
 </style>
 </head>
 <body>
@@ -154,7 +187,8 @@ function bindCanvas(p){
  return p;
 }
 function blank(){return bindCanvas({version:3,name:"Neuer Entwurf",views:[{id:"main",name:"Hauptansicht",canvas:defaultCanvas()}],activeView:"main",elements:[]})}
-let mobileMulti=false,mobilePan=false;
+let mobileMulti=false,mobilePan=false,fitMode=true;
+const landscapeQuery="(orientation:landscape) and (min-width:600px) and (max-width:1600px) and (max-height:560px)";
 let project=blank(),selected=new Set(),past=[],future=[],zoom=1,tool="select",preview=false,gesture=null,clipboard=[],activeTab="props",toastTimer,saveTimer=null;
 function clamp(n,min,max){return Math.max(min,Math.min(max,n))}
 function number(v,fallback,min,max){const n=Number(v);return Number.isFinite(n)?clamp(n,min,max):fallback}
@@ -331,8 +365,8 @@ function renderLayers(){
 function renderSelection(){renderCanvas();renderProps();renderLayers();renderButtons();renderViews()}
 function renderAll(){$("projectName").value=project.name;$("canvasW").value=project.width;$("canvasH").value=project.height;renderSelection()}
 function tab(name){activeTab=name;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));$("propertyArea").hidden=name!=="props";$("layerArea").hidden=name!=="layers";$("layerArea").style.display=name==="layers"?"flex":"none";$("layerArea").style.flexDirection="column";$("layerArea").style.minHeight="0";$("layerArea").style.flex="1"}
-function fit(){const v=$("viewport");zoom=clamp(Math.min((v.clientWidth-(matchMedia("(max-width:800px)").matches?24:64))/project.width,(v.clientHeight-64)/project.height),.1,2.5);renderCanvas()}
-function adjustZoom(f){zoom=clamp(zoom*f,.1,3);renderCanvas()}
+function fit(){fitMode=true;const v=$("viewport"),landscape=matchMedia(landscapeQuery).matches;const marginX=landscape?16:matchMedia("(max-width:800px)").matches?24:64,marginY=landscape?16:64;zoom=clamp(Math.min(Math.max(1,v.clientWidth-marginX)/project.width,Math.max(1,v.clientHeight-marginY)/project.height),.1,2.5);renderCanvas()}
+function adjustZoom(f){fitMode=false;zoom=clamp(zoom*f,.1,3);renderCanvas()}
 function canvasPoint(ev){const r=$("stage").getBoundingClientRect();return {x:(ev.clientX-r.left)/zoom,y:(ev.clientY-r.top)/zoom}}
 function insert(type,point){
  if(preview||!TYPES[type])return;
@@ -402,7 +436,7 @@ function exportHTML(){
  download(safeName()+".html",html,"text/html;charset=utf-8");notify("HTML-Layout exportiert.");
 }
 $("searchElements").addEventListener("input",renderPalette);
-$("palette").addEventListener("click",ev=>{const b=ev.target.closest("[data-type]");if(b){insert(b.dataset.type);if(matchMedia("(max-width:800px), (pointer:coarse) and (max-width:1050px)").matches)showMobilePanel("canvas")}});
+$("palette").addEventListener("click",ev=>{const b=ev.target.closest("[data-type]");if(b){insert(b.dataset.type);if(matchMedia("(max-width:800px), (pointer:coarse) and (max-width:1050px)").matches||matchMedia(landscapeQuery).matches)showMobilePanel("canvas")}});
 $("palette").addEventListener("dragstart",ev=>{const b=ev.target.closest("[data-type]");if(b){ev.dataTransfer.setData("text/ui-type",b.dataset.type);ev.dataTransfer.effectAllowed="copy"}});
 $("stage").addEventListener("dragover",ev=>{if(!preview){ev.preventDefault();ev.dataTransfer.dropEffect="copy"}});
 $("stage").addEventListener("drop",ev=>{if(preview)return;ev.preventDefault();const t=ev.dataTransfer.getData("text/ui-type");if(TYPES[t])insert(t,canvasPoint(ev))});
@@ -443,6 +477,24 @@ window.androidPersist=()=>persist();
 window.androidBack=()=>{if($('textDialog').open){$('textDialog').close();return true}if(document.querySelector('.main').dataset.mobilePanel!=='canvas'){showMobilePanel('canvas');return true}if(preview){preview=false;renderSelection();return true}persist();return false};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 window.addEventListener('pagehide',()=>persist());
+
+
+// Move the three existing toolbar DOM nodes into a single scroll strip only
+// in low-height landscape. No duplicate controls, no document reload.
+const landscapeMedia=matchMedia(landscapeQuery),app=document.querySelector('.app'),main=document.querySelector('.main'),work=document.querySelector('.work'),panelNav=document.querySelector('.mobile-panels'),workBar=document.querySelector('.workbar'),viewBar=document.querySelector('.viewbar');
+const landscapeTools=document.createElement('div');landscapeTools.className='landscape-tools';landscapeTools.setAttribute('role','toolbar');landscapeTools.setAttribute('aria-label','Ansichten und Werkzeuge');app.insertBefore(landscapeTools,main);
+for(const [id,icon] of Object.entries({duplicateBtn:'⧉',deleteBtn:'×',mobileMulti:'Mehrf.',mobilePan:'Pan',selectTool:'↖',drawTool:'□',gridBtn:'Raster',snapBtn:'Snap',addViewBtn:'＋',cloneViewBtn:'⧉',fitBtn:'Einpassen'})){
+ const button=$(id);button.dataset.compact=icon;if(!button.title)button.title=button.textContent;button.setAttribute('aria-label',button.title);
+}
+for(const [panel,icon] of Object.entries({canvas:'Fläche',palette:'Elemente',inspector:'Eig.'})){const button=panelNav.querySelector('[data-mobile-panel="'+panel+'"]');button.dataset.compact=icon;button.title=button.textContent;button.setAttribute('aria-label',button.textContent)}
+function layoutLandscape(){
+ const active=landscapeMedia.matches;app.classList.toggle('landscape-layout',active);
+ if(active){landscapeTools.append(panelNav,workBar,viewBar)}
+ else{app.insertBefore(panelNav,landscapeTools);work.insertBefore(workBar,$('viewport'));work.insertBefore(viewBar,$('viewport'))}
+ requestAnimationFrame(()=>{if(fitMode)fit();else renderCanvas()});
+}
+landscapeMedia.addEventListener('change',layoutLandscape);layoutLandscape();
+let fitResize=0;window.addEventListener('resize',()=>{cancelAnimationFrame(fitResize);fitResize=requestAnimationFrame(()=>{if(fitMode)fit()})});
 
 renderPalette();renderAll();tab("props");requestAnimationFrame(fit);
 </script>

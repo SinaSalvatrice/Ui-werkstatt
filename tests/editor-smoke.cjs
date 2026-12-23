@@ -44,8 +44,21 @@ const { pathToFileURL } = require('node:url');
     await page.locator('#fileOpen').setInputFiles({name:'Test.ui.json',mimeType:'application/json',buffer:Buffer.from(outputs[0].data)});
     await page.waitForFunction(()=>project.elements.length===2);
     // Rotation to landscape preserves data and view; no editor remount.
-    await page.setViewportSize({width:844,height:390});
-    assert.equal(await page.evaluate(()=>project.elements.length),2);
+    for(const size of [{width:800,height:320},{width:915,height:412},{width:844,height:390}]){
+      await page.setViewportSize(size);
+      await page.waitForFunction(()=>document.querySelector('.app').classList.contains('landscape-layout'));
+      const area=await page.locator('#viewport').boundingBox();
+      assert.ok(area.height>=size.height*.65,JSON.stringify({size,area}));
+      assert.ok((await page.locator('.top').boundingBox()).height<=42);
+      assert.ok((await page.locator('.landscape-tools').boundingBox()).height<=42);
+      assert.equal(await page.locator('.landscape-tools .workbar').count(),1);
+      assert.equal(await page.locator('.landscape-tools .viewbar').count(),1);
+      assert.equal(await page.evaluate(()=>project.elements.length),2);
+    }
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForFunction(()=>!document.querySelector('.app').classList.contains('landscape-layout'));
+    assert.equal(await page.locator('.work > .workbar').count(),1);
+    assert.equal(await page.locator('.work > .viewbar').count(),1);
     assert.equal(errors.length,0,errors.join('\n'));
     console.log('PASS touch panels, independent views, export bridge JSON/HTML, persistence, import, back and rotation');
   } finally { await browser.close(); }
